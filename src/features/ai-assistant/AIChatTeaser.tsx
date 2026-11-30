@@ -9,6 +9,7 @@ type ChatMessage =
   | { role: 'assistant'; content: string; response: ChatResponse; question: string }
 
 const starterQuestions = [
+  'Introduce me to Ke\'s AI.',
   'What is Ke\'s technical background?',
   'What projects has Ke worked on?',
   'What are Ke\'s research interests?',

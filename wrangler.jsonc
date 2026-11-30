@@ -16,7 +16,7 @@
   },
   "vars": {
     "RAG_API_ORIGIN": "https://rag-api-test.kegong.dev",
-    "AI_CHAT_ENABLED": "false"
+    "AI_CHAT_ENABLED": "true"
   },
   "ratelimits": [
     {
