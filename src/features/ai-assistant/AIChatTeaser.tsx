@@ -16,6 +16,13 @@ const starterQuestions = [
   'What programming languages does Ke use?',
 ]
 
+const thinkingSteps = [
+  'Reviewing your question…',
+  'Searching approved sources…',
+  'Checking supporting evidence…',
+  'Preparing a grounded answer…',
+]
+
 const assistantEnabled = import.meta.env.DEV || import.meta.env.VITE_PERSONAL_RAG_ENABLED === 'true'
 
 function CitationList({ citations }: { citations: ChatCitation[] }) {
@@ -64,10 +71,15 @@ function AssistantReply({ response, onRetry }: { response: ChatResponse; onRetry
   )
 }
 
+function ThinkingStatus({ step }: { step: number }) {
+  return <div className="ai-loading" role="status" aria-live="polite"><LoaderCircle size={16} className="ai-spin" /> <span>{thinkingSteps[step] ?? thinkingSteps[0]}</span></div>
+}
+
 function ChatPanel({
   messages,
   question,
   isLoading,
+  thinkingStep,
   error,
   inputRef,
   messageListRef,
@@ -81,6 +93,7 @@ function ChatPanel({
   messages: ChatMessage[]
   question: string
   isLoading: boolean
+  thinkingStep: number
   error: string | null
   inputRef: React.RefObject<HTMLTextAreaElement | null>
   messageListRef: React.RefObject<HTMLDivElement | null>
@@ -124,10 +137,10 @@ function ChatPanel({
             ) : (
               <AssistantReply key={`${message.question}-${index}`} response={message.response} onRetry={() => onRetry(message.question)} />
             ))}
-            {isLoading && <div className="ai-loading"><LoaderCircle size={16} className="ai-spin" /> <span>Generating a grounded answer…</span></div>}
+            {isLoading && <ThinkingStatus step={thinkingStep} />}
           </div>
         )}
-        {messages.length === 0 && isLoading && <div className="ai-loading"><LoaderCircle size={16} className="ai-spin" /> <span>Generating a grounded answer…</span></div>}
+        {messages.length === 0 && isLoading && <ThinkingStatus step={thinkingStep} />}
         {error && <div className="ai-error" role="alert"><span>{error}</span><button type="button" onClick={() => onRetry(question)}><RotateCcw size={13} /> Retry</button></div>}
       </div>
 
@@ -160,6 +173,7 @@ export function AIChatTeaser() {
   const [question, setQuestion] = useState('')
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [isLoading, setIsLoading] = useState(false)
+  const [thinkingStep, setThinkingStep] = useState(0)
   const [error, setError] = useState<string | null>(null)
   const [retryQuestion, setRetryQuestion] = useState<string | null>(null)
   const launcherRef = useRef<HTMLButtonElement>(null)
@@ -175,7 +189,17 @@ export function AIChatTeaser() {
   useEffect(() => {
     if (!isOpen) return
     messageListRef.current?.scrollTo({ top: messageListRef.current.scrollHeight, behavior: 'smooth' })
-  }, [messages, isLoading, isOpen])
+  }, [messages, isLoading, thinkingStep, isOpen])
+
+  useEffect(() => {
+    if (!isLoading) return
+
+    const intervalId = window.setInterval(() => {
+      setThinkingStep((step) => (step + 1) % thinkingSteps.length)
+    }, 1200)
+
+    return () => window.clearInterval(intervalId)
+  }, [isLoading])
 
   useEffect(() => {
     if (!isOpen) return
@@ -214,6 +238,7 @@ export function AIChatTeaser() {
     setError(null)
     setRetryQuestion(null)
     setIsLoading(false)
+    setThinkingStep(0)
   }
 
   const sendQuestion = async (value: string) => {
@@ -225,6 +250,7 @@ export function AIChatTeaser() {
     setQuestion('')
     setMessages((current) => [...current, { role: 'user', content: trimmed }])
     setIsLoading(true)
+    setThinkingStep(0)
     const requestId = ++requestIdRef.current
     const abortController = new AbortController()
     abortControllerRef.current = abortController
@@ -254,7 +280,7 @@ export function AIChatTeaser() {
   const portalTarget = typeof document === 'undefined' ? null : document.body
   const widget = assistantEnabled ? (
     <div className="ai-widget-root">
-      {isOpen && <ChatPanel messages={messages} question={question} isLoading={isLoading} error={error} inputRef={inputRef} messageListRef={messageListRef} onQuestionChange={setQuestion} onSubmit={() => void sendQuestion(question)} onAsk={(value) => void sendQuestion(value)} onRetry={retry} onNewChat={startNewChat} onClose={closeChat} />}
+      {isOpen && <ChatPanel messages={messages} question={question} isLoading={isLoading} thinkingStep={thinkingStep} error={error} inputRef={inputRef} messageListRef={messageListRef} onQuestionChange={setQuestion} onSubmit={() => void sendQuestion(question)} onAsk={(value) => void sendQuestion(value)} onRetry={retry} onNewChat={startNewChat} onClose={closeChat} />}
       <button ref={launcherRef} className={`ai-launcher ${isOpen ? 'is-open' : ''}`} type="button" onClick={() => setIsOpen((value) => !value)} aria-expanded={isOpen} aria-controls="ai-widget-panel" aria-label={isOpen ? 'Minimize Ask Ke\'s AI' : 'Open Ask Ke\'s AI'}>
         {isOpen ? <X size={17} aria-hidden="true" /> : <Sparkles size={17} aria-hidden="true" />}
         <span>Ask Ke&apos;s AI</span>

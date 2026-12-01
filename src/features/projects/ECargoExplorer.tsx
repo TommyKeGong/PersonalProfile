@@ -27,13 +27,7 @@ function RoleGraph() {
         <span className="ecargo-fixture-label">Fixture graph · read only</span>
       </div>
       <div className="ecargo-graph-canvas" aria-label="Interactive example of an E-CARGO role graph">
-        <svg className="ecargo-graph-lines" viewBox="0 0 600 350" aria-hidden="true">
-          <path d="M145 183 C205 183 210 105 275 105" />
-          <path d="M145 183 C215 183 220 260 290 260" />
-          <path d="M335 105 C390 105 400 170 460 170" />
-          <path d="M350 260 C405 260 405 185 460 170" />
-        </svg>
-        <div className="ecargo-graph-legend"><span className="legend-dot legend-blue" /> selected <span className="legend-dot legend-silver" /> related <span className="legend-line" /> relationship</div>
+        <div className="ecargo-graph-legend"><span className="legend-dot legend-blue" /> selected <span className="legend-dot legend-silver" /> related</div>
         <button className={`ecargo-role-node role-node-root ${selectedRole === 'software-engineer' ? 'is-selected' : ''}`} onClick={() => setSelectedRole('software-engineer')} type="button">Software<br />Engineer</button>
         <button className={`ecargo-role-node role-node-research ${selectedRole === 'researcher' ? 'is-selected' : ''}`} onClick={() => setSelectedRole('researcher')} type="button">Researcher</button>
         <button className={`ecargo-role-node role-node-data ${selectedRole === 'data-engineer' ? 'is-selected' : ''}`} onClick={() => setSelectedRole('data-engineer')} type="button">Data<br />Engineer</button>

@@ -228,8 +228,6 @@ details[open] .details-summary svg { transform: rotate(180deg); }
 .ecargo-search { display: inline-flex; align-items: center; gap: .5rem; min-width: 12rem; border: 1px solid rgba(255,255,255,.16); padding: .6rem .75rem; color: rgba(255,255,255,.44); font-size: .72rem; }
 .ecargo-fixture-label { color: rgba(255,255,255,.36); font-size: .62rem; letter-spacing: .1em; text-transform: uppercase; }
 .ecargo-graph-canvas { position: relative; min-height: 310px; margin-top: .8rem; overflow: hidden; background: radial-gradient(circle at 50% 50%, rgba(0,113,227,.1), transparent 42%), linear-gradient(rgba(255,255,255,.045) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.045) 1px, transparent 1px); background-size: auto, 42px 42px, 42px 42px; }
-.ecargo-graph-lines { position: absolute; inset: 0; height: 100%; width: 100%; }
-.ecargo-graph-lines path { fill: none; stroke: rgba(101,173,241,.52); stroke-dasharray: 4 6; stroke-width: 1.5; }
 .ecargo-role-node { position: absolute; display: grid; min-height: 4.2rem; min-width: 6.7rem; place-items: center; border: 1px solid rgba(255,255,255,.34); border-radius: 50%; padding: .65rem; color: rgba(255,255,255,.76); background: rgba(29,29,31,.8); cursor: pointer; font: inherit; font-size: .68rem; line-height: 1.25; text-align: center; transition: border-color .2s ease, background .2s ease, color .2s ease, transform .2s ease; }
 .ecargo-role-node:hover, .ecargo-role-node.is-selected { border-color: #65adf1; color: var(--white); background: rgba(0,113,227,.28); transform: scale(1.04); }
 .role-node-root { left: 8%; top: 39%; }
@@ -238,7 +236,7 @@ details[open] .details-summary svg { transform: rotate(180deg); }
 .role-node-lead { right: 8%; top: 39%; }
 .ecargo-graph-legend { position: absolute; bottom: .8rem; left: .9rem; display: flex; align-items: center; gap: .4rem; color: rgba(255,255,255,.42); font-size: .61rem; letter-spacing: .05em; }
 .legend-dot { display: inline-block; height: .42rem; width: .42rem; margin-left: .35rem; border-radius: 50%; }
-.legend-blue { background: #65adf1; }.legend-silver { background: rgba(255,255,255,.5); }.legend-line { display: inline-block; width: 1rem; border-top: 1px dashed #65adf1; margin-left: .3rem; }
+.legend-blue { background: #65adf1; }.legend-silver { background: rgba(255,255,255,.5); }
 .ecargo-role-detail { display: flex; align-items: center; gap: 1rem; border-top: 1px solid rgba(255,255,255,.12); padding-top: 1rem; }
 .ecargo-role-detail > div { display: flex; min-width: 12rem; flex-direction: column; gap: .28rem; }
 .ecargo-role-detail strong { font-size: .85rem; font-weight: 500; }
@@ -310,7 +308,7 @@ details[open] .details-summary svg { transform: rotate(180deg); }
 .ai-teaser-status { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: .5rem; margin-top: 2rem; color: var(--muted); font-size: .78rem; }
 .ai-teaser-line { position: relative; z-index: 1; display: flex; flex-wrap: wrap; gap: .7rem 1.4rem; margin-top: 2.5rem; padding-top: 1rem; border-top: 1px solid var(--line); color: var(--muted); font-size: .68rem; letter-spacing: .12em; text-transform: uppercase; }
 .ai-teaser-arrow { display: inline-flex; align-items: center; gap: .35rem; margin-left: auto; color: var(--blue); }
-.ai-open-button { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: .55rem; margin-top: 1.8rem; border: 1px solid var(--blue); padding: .7rem .9rem; color: var(--blue); background: transparent; cursor: pointer; font-size: .76rem; letter-spacing: .08em; text-transform: uppercase; transition: color .2s ease, background .2s ease; }
+.ai-open-button { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: .55rem; margin-top: 2.8rem; border: 1px solid var(--blue); padding: .7rem .9rem; color: var(--blue); background: transparent; cursor: pointer; font-size: .76rem; letter-spacing: .08em; text-transform: uppercase; transition: color .2s ease, background .2s ease; }
 .ai-open-button:hover { color: var(--white); background: var(--blue); }
 .ai-chat-panel { position: relative; z-index: 1; max-width: 760px; margin-top: 2.25rem; border-top: 1px solid var(--line); padding-top: 1.25rem; }
 .ai-chat-intro { display: flex; flex-wrap: wrap; gap: .5rem 1.4rem; color: var(--muted); font-size: .66rem; letter-spacing: .1em; text-transform: uppercase; }
