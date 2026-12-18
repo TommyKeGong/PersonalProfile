@@ -13,8 +13,7 @@ export class ChatApiError extends Error {
 const configuredBaseUrl = import.meta.env.VITE_PERSONAL_RAG_API_BASE_URL?.trim()
 const apiBaseUrl = (configuredBaseUrl || '/api/v1').replace(/\/$/, '')
 
-export async function askPersonalAssistant(question: string, signal?: AbortSignal): Promise<ChatResponse> {
-  const payload: ChatRequest = { question }
+export async function askPersonalAssistant(payload: ChatRequest, signal?: AbortSignal): Promise<ChatResponse> {
   const timeoutController = new AbortController()
   const timeoutId = window.setTimeout(() => timeoutController.abort(), 90_000)
   const abortFromCaller = () => timeoutController.abort()

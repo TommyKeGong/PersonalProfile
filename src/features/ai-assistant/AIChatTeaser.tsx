@@ -2,11 +2,12 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Bot, ChevronDown, ExternalLink, LoaderCircle, LockKeyhole, Plus, RotateCcw, Send, Sparkles, X } from 'lucide-react'
 import { askPersonalAssistant, ChatApiError } from './assistantApi'
-import type { ChatCitation, ChatResponse } from '../../types/aiAssistant'
+import { contextFromAnswer, isExplicitTopicChange } from './chatContext'
+import type { ChatCitation, ChatContext, ChatRequest, ChatResponse } from '../../types/aiAssistant'
 
 type ChatMessage =
   | { role: 'user'; content: string }
-  | { role: 'assistant'; content: string; response: ChatResponse; question: string }
+  | { role: 'assistant'; content: string; response: ChatResponse; request: ChatRequest }
 
 const starterQuestions = [
   'Introduce me to Ke\'s AI.',
@@ -100,7 +101,7 @@ function ChatPanel({
   onQuestionChange: (value: string) => void
   onSubmit: () => void
   onAsk: (question: string) => void
-  onRetry: (question: string) => void
+  onRetry: (request?: ChatRequest) => void
   onNewChat: () => void
   onClose: () => void
 }) {
@@ -135,13 +136,13 @@ function ChatPanel({
             {messages.map((message, index) => message.role === 'user' ? (
               <div className="ai-message ai-message-user" key={`${message.content}-${index}`}><p>{message.content}</p></div>
             ) : (
-              <AssistantReply key={`${message.question}-${index}`} response={message.response} onRetry={() => onRetry(message.question)} />
+              <AssistantReply key={`${message.request.question}-${index}`} response={message.response} onRetry={() => onRetry(message.request)} />
             ))}
             {isLoading && <ThinkingStatus step={thinkingStep} />}
           </div>
         )}
         {messages.length === 0 && isLoading && <ThinkingStatus step={thinkingStep} />}
-        {error && <div className="ai-error" role="alert"><span>{error}</span><button type="button" onClick={() => onRetry(question)}><RotateCcw size={13} /> Retry</button></div>}
+        {error && <div className="ai-error" role="alert"><span>{error}</span><button type="button" onClick={() => onRetry()}><RotateCcw size={13} /> Retry</button></div>}
       </div>
 
       <form className="ai-composer" onSubmit={(event) => { event.preventDefault(); onSubmit() }}>
@@ -163,7 +164,7 @@ function ChatPanel({
         />
         <button type="submit" disabled={!question.trim() || isLoading} aria-label="Send question"><Send size={16} /></button>
       </form>
-      <p className="ai-chat-note">Approved public information only</p>
+      <p className="ai-chat-note">Facts about Ke need public sources · Context stays in this chat</p>
     </section>
   )
 }
@@ -175,7 +176,7 @@ export function AIChatTeaser() {
   const [isLoading, setIsLoading] = useState(false)
   const [thinkingStep, setThinkingStep] = useState(0)
   const [error, setError] = useState<string | null>(null)
-  const [retryQuestion, setRetryQuestion] = useState<string | null>(null)
+  const [retryRequest, setRetryRequest] = useState<ChatRequest | null>(null)
   const launcherRef = useRef<HTMLButtonElement>(null)
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const messageListRef = useRef<HTMLDivElement>(null)
@@ -236,17 +237,25 @@ export function AIChatTeaser() {
     setMessages([])
     setQuestion('')
     setError(null)
-    setRetryQuestion(null)
+    setRetryRequest(null)
     setIsLoading(false)
     setThinkingStep(0)
   }
 
-  const sendQuestion = async (value: string) => {
+  const sendQuestion = async (value: string, originalContext?: ChatContext | null) => {
     const trimmed = value.trim()
-    if (!trimmed || isLoading) return
+    if (!trimmed || isLoading || abortControllerRef.current) return
+
+    const last = messages[messages.length - 1]
+    const context = originalContext === undefined
+      ? !isExplicitTopicChange(trimmed) && last?.role === 'assistant'
+        ? contextFromAnswer(last.response, last.request.question, last.request.context)
+        : undefined
+      : originalContext ?? undefined
+    const payload: ChatRequest = context ? { question: trimmed, context } : { question: trimmed }
 
     setError(null)
-    setRetryQuestion(null)
+    setRetryRequest(null)
     setQuestion('')
     setMessages((current) => [...current, { role: 'user', content: trimmed }])
     setIsLoading(true)
@@ -256,14 +265,14 @@ export function AIChatTeaser() {
     abortControllerRef.current = abortController
 
     try {
-      const response = await askPersonalAssistant(trimmed, abortController.signal)
+      const response = await askPersonalAssistant(payload, abortController.signal)
       if (requestId !== requestIdRef.current) return
-      setMessages((current) => [...current, { role: 'assistant', content: response.answer ?? '', response, question: trimmed }])
+      setMessages((current) => [...current, { role: 'assistant', content: response.answer ?? '', response, request: payload }])
     } catch (requestError) {
       if (requestId !== requestIdRef.current) return
       const message = requestError instanceof ChatApiError ? requestError.message : 'The assistant could not complete that request.'
       setError(message)
-      setRetryQuestion(trimmed)
+      setRetryRequest(payload)
     } finally {
       if (requestId === requestIdRef.current) {
         abortControllerRef.current = null
@@ -272,9 +281,9 @@ export function AIChatTeaser() {
     }
   }
 
-  const retry = (value: string) => {
-    const questionToRetry = retryQuestion ?? value
-    if (questionToRetry) void sendQuestion(questionToRetry)
+  const retry = (request?: ChatRequest) => {
+    const original = request ?? retryRequest
+    if (original) void sendQuestion(original.question, original.context ?? null)
   }
 
   const portalTarget = typeof document === 'undefined' ? null : document.body

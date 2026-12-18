@@ -1,3 +1,5 @@
+import type { ChatContext, ChatRequest } from './src/types/aiAssistant'
+
 interface AssetFetcher {
   fetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response>
 }
@@ -19,6 +21,7 @@ const CHAT_PATH = '/api/v1/chat'
 const UPSTREAM_TIMEOUT_MS = 90_000
 const MAX_REQUEST_BYTES = 8 * 1024
 const MAX_QUESTION_CHARACTERS = 500
+const SAFE_ID = /^[A-Za-z0-9][A-Za-z0-9._-]*$/
 
 function jsonResponse(body: Record<string, unknown>, status: number): Response {
   return new Response(JSON.stringify(body), {
@@ -30,7 +33,63 @@ function jsonResponse(body: Record<string, unknown>, status: number): Response {
   })
 }
 
-async function parseChatBody(request: Request): Promise<{ question: string } | Response> {
+async function readBoundedBody(request: Request): Promise<Uint8Array | null> {
+  const reader = request.body?.getReader()
+  if (!reader) return new Uint8Array()
+  const buffer = new Uint8Array(MAX_REQUEST_BYTES)
+  let size = 0
+  try {
+    while (true) {
+      const next = await reader.read()
+      if (next.done) return buffer.subarray(0, size)
+      if (size + next.value.byteLength > MAX_REQUEST_BYTES) {
+        await reader.cancel().catch(() => undefined)
+        return null
+      }
+      buffer.set(next.value, size)
+      size += next.value.byteLength
+    }
+  } finally {
+    reader.releaseLock()
+  }
+}
+
+function validSourcePair(item: Record<string, unknown>): boolean {
+  return typeof item.source_id === 'string' && item.source_id.length <= 96 &&
+    typeof item.chunk_id === 'string' && item.chunk_id.length <= 128 &&
+    SAFE_ID.test(item.source_id) && SAFE_ID.test(item.chunk_id)
+}
+
+function validRecentSource(value: unknown): boolean {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false
+  const ref = value as Record<string, unknown>
+  return Object.keys(ref).length === 3 && validSourcePair(ref) &&
+    (ref.remaining === 1 || ref.remaining === 2)
+}
+
+function validContext(value: unknown): value is ChatContext {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false
+  const item = value as Record<string, unknown>
+  const fields = Object.keys(item)
+  const fieldCount = fields.length
+  if ('previous_question' in item) {
+    const bounded = (text: unknown, max: number): boolean =>
+      typeof text === 'string' && text.trim().length > 0 && text.length <= max
+    return fields.every((key) => ['previous_question', 'previous_reply', 'earlier_question', 'recent_source'].includes(key)) &&
+      bounded(item.previous_question, 180) &&
+      (!('previous_reply' in item) || bounded(item.previous_reply, 240)) &&
+      (!('earlier_question' in item) ||
+        ('previous_reply' in item && bounded(item.earlier_question, 180))) &&
+      (!('recent_source' in item) || ('previous_reply' in item && validRecentSource(item.recent_source)))
+  }
+  if (fieldCount === 1) {
+    return item.pending === 'paper_method' || item.pending === 'project_method' ||
+      item.pending === 'topic_method'
+  }
+  return fieldCount === 2 && validSourcePair(item)
+}
+
+async function parseChatBody(request: Request): Promise<ChatRequest | Response> {
   const contentType = request.headers.get('content-type') ?? ''
   if (!contentType.toLowerCase().startsWith('application/json')) {
     return jsonResponse({ error: 'content_type_must_be_json' }, 415)
@@ -41,8 +100,13 @@ async function parseChatBody(request: Request): Promise<{ question: string } | R
     return jsonResponse({ error: 'request_too_large' }, 413)
   }
 
-  const body = await request.arrayBuffer()
-  if (body.byteLength > MAX_REQUEST_BYTES) {
+  let body: Uint8Array | null
+  try {
+    body = await readBoundedBody(request)
+  } catch {
+    return jsonResponse({ error: 'invalid_request' }, 400)
+  }
+  if (!body) {
     return jsonResponse({ error: 'request_too_large' }, 413)
   }
 
@@ -65,7 +129,10 @@ async function parseChatBody(request: Request): Promise<{ question: string } | R
     return jsonResponse({ error: 'question_too_long' }, 413)
   }
 
-  return { question: question.trim() }
+  const context = (parsed as { context?: unknown }).context
+  if (context == null) return { question: question.trim() }
+  if (!validContext(context)) return jsonResponse({ error: 'invalid_chat_context' }, 400)
+  return { question: question.trim(), context }
 }
 
 async function proxyChat(request: Request, env: RagWorkerEnv): Promise<Response> {

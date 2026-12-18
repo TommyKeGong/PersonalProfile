@@ -48,3 +48,9 @@ Optional preview variables are `VITE_PERSONAL_RAG_ENABLED=true` and `VITE_PERSON
 Only public professional contact links and verified experience are included. No telephone number, residential address, postal code, immigration documents, work permit details, demographic information, private research documents, or credentials are stored in this project.
 
 The local assistant preview sends bounded questions to the independent Personal RAG service, renders verified citations, preserves deliberate abstentions, and shows a retryable error when the provider is unavailable. A protected remote staging origin is still required before enabling it outside local development.
+
+### Citation-backed context within the current chat
+
+After a cited paper answer, a specific follow-up can use the same paper as a search hint. If you explicitly correct the title, the assistant searches for the corrected work instead. An earlier answer or citation is not evidence: each factual reply still needs support from sources retrieved for that turn. When the public sources do not support an answer, the assistant does not guess.
+
+**New chat** clears this context; separate tabs do not share it. This update focuses on evidence-backed follow-ups. General site-help conversations do not gain the same follow-up memory in this release.
